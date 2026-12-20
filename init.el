@@ -25,9 +25,16 @@
 (setq make-backup-files nil)           ; No file~ backups
 (setq ring-bell-function 'ignore)      ; No beeping
 (setq native-comp-async-report-warnings-errors 'silent)  ; Hide package compiling warnings
-;; Appearance (uncomment to try; modus-operandi = light, modus-vivendi = dark)
 
-(load-theme 'deeper-blue' t)
+;; Use the shell's PATH (so claude, git, python etc. are found on both systems)
+(use-package exec-path-from-shell
+  :if (memq window-system '(x pgtk ns mac))
+  :config
+  (setq exec-path-from-shell-arguments '("-l" "-i"))  ; Read .zshrc too
+  (exec-path-from-shell-initialize))
+
+;; Appearance
+(load-theme 'deeper-blue t)
 ;; (set-face-attribute 'default nil :height 140)  ; 140 = 14pt
 
 ;; Completion and navigation
@@ -59,16 +66,20 @@
 (use-package magit
   :bind ("C-x g" . magit-status))
 
+;; Notes (Org mode)
+(setq org-directory "~/notes")
+(setq org-startup-indented t)          ; Indent text under headings
+(add-hook 'org-mode-hook 'visual-line-mode)  ; Wrap long lines nicely
+(global-set-key (kbd "C-c n")          ; C-c n opens the notes file
+                (lambda () (interactive) (find-file "~/notes/notlar.org")))
+
 ;; ------------------------------------------------------------
 ;; macOS only
 ;; ------------------------------------------------------------
 (when (eq system-type 'darwin)
   ;; Option = Meta (M-), Command = Super (Cmd-C / Cmd-V keep working)
   (setq ns-option-modifier 'meta
-        ns-command-modifier 'super)
-  ;; Use the shell's PATH when launched from the Dock (so git, python etc. are found)
-  (use-package exec-path-from-shell
-    :config (exec-path-from-shell-initialize)))
+        ns-command-modifier 'super))
 
 ;; ------------------------------------------------------------
 ;; Linux only
@@ -76,6 +87,27 @@
 (when (eq system-type 'gnu/linux)
   ;; Linux-specific settings go here
   )
+
+;; ------------------------------------------------------------
+;; AI: Claude Code inside Emacs (C-c C-' opens the menu)
+;; ------------------------------------------------------------
+;; Terminal emulator that can draw full-screen programs like Claude Code
+(use-package eat)
+
+;; claude-code-ide is installed from GitHub (Emacs 29 needs package-vc-install)
+(unless (package-installed-p 'claude-code-ide)
+  (package-vc-install "https://github.com/manzaltu/claude-code-ide.el"))
+
+(use-package claude-code-ide
+  :ensure nil                          ; Already installed above
+  :bind ("C-c C-'" . claude-code-ide-menu)
+  :config
+  (setq claude-code-ide-terminal-backend 'eat)
+  ;; Point directly at the claude binary if it is in ~/.local/bin (Ubuntu and macOS)
+  (let ((claude-bin (expand-file-name "~/.local/bin/claude")))
+    (when (file-executable-p claude-bin)
+      (setq claude-code-ide-cli-path claude-bin)))
+  (claude-code-ide-emacs-tools-setup)) ; Let Claude use Emacs tools (open files, errors)
 
 ;; ------------------------------------------------------------
 ;; AI: gptel (uncomment the lines below when ready)
