@@ -1,0 +1,10 @@
+elpa/
+eln-cache/
+auto-save-list/
+transient/
+custom.el
+history
+places
+recentf
+init.el.bak
+*~
