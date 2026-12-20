@@ -26,7 +26,8 @@
 (setq ring-bell-function 'ignore)      ; No beeping
 (setq native-comp-async-report-warnings-errors 'silent)  ; Hide package compiling warnings
 ;; Appearance (uncomment to try; modus-operandi = light, modus-vivendi = dark)
-;; (load-theme 'modus-vivendi t)
+
+(load-theme 'deeper-blue' t)
 ;; (set-face-attribute 'default nil :height 140)  ; 140 = 14pt
 
 ;; Completion and navigation
