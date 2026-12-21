@@ -89,25 +89,41 @@
   )
 
 ;; ------------------------------------------------------------
-;; AI: Claude Code inside Emacs (C-c C-' opens the menu)
+;; AI: Claude Code in an eat terminal (C-c C-' starts or shows it)
 ;; ------------------------------------------------------------
 ;; Terminal emulator that can draw full-screen programs like Claude Code
-(use-package eat)
+(use-package eat
+  :hook (eat-mode . (lambda () (display-line-numbers-mode -1))))  ; No line numbers in terminals
 
-;; claude-code-ide is installed from GitHub (Emacs 29 needs package-vc-install)
-(unless (package-installed-p 'claude-code-ide)
-  (package-vc-install "https://github.com/manzaltu/claude-code-ide.el"))
+(defvar eat-buffer-name)               ; Defined by eat; declared here so `let' can bind it
 
-(use-package claude-code-ide
-  :ensure nil                          ; Already installed above
-  :bind ("C-c C-'" . claude-code-ide-menu)
+(defun my-claude ()
+  "Open Claude Code in an eat terminal at the current project root.
+If Claude is already running for this project, switch to it."
+  (interactive)
+  (require 'eat)
+  (let* ((project (project-current))
+         (root (if project (project-root project) default-directory))
+         (name (format "*claude: %s*" (abbreviate-file-name root)))
+         (buffer (get-buffer name)))
+    (if (and buffer (get-buffer-process buffer))
+        (pop-to-buffer-same-window buffer)
+      (let ((default-directory root)
+            (eat-buffer-name name))
+        (eat (or (executable-find "claude") "claude") t)))))
+
+(global-set-key (kbd "C-c C-'") #'my-claude)
+
+;; ------------------------------------------------------------
+;; AI: Claude Code in agent-shell (a normal Emacs buffer, C-c a starts it)
+;; Needs the ACP adapter: npm install -g @agentclientprotocol/claude-agent-acp
+;; ------------------------------------------------------------
+(use-package agent-shell
+  :bind ("C-c a" . agent-shell-anthropic-start-claude-code)
   :config
-  (setq claude-code-ide-terminal-backend 'eat)
-  ;; Point directly at the claude binary if it is in ~/.local/bin (Ubuntu and macOS)
-  (let ((claude-bin (expand-file-name "~/.local/bin/claude")))
-    (when (file-executable-p claude-bin)
-      (setq claude-code-ide-cli-path claude-bin)))
-  (claude-code-ide-emacs-tools-setup)) ; Let Claude use Emacs tools (open files, errors)
+  ;; Use the Claude subscription login (from running `claude` once), not an API key
+  (setq agent-shell-anthropic-authentication
+        (agent-shell-anthropic-make-authentication :login t)))
 
 ;; ------------------------------------------------------------
 ;; AI: gptel (uncomment the lines below when ready)
